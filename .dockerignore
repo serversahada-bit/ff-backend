@@ -1,0 +1,12 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+tmp/
+downloads/
+uploads/
+api_settings.json
+tmp_script_dump.py
+produk.db
+.git/
