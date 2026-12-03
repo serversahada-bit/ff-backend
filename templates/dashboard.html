@@ -10,7 +10,7 @@
         <p class="text-xs font-bold uppercase tracking-wider text-blue-700">Control Center</p>
         <h1 class="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Dashboard Operasional</h1>
         <p class="mt-2 max-w-2xl text-sm text-slate-600 font-medium">
-          Semua tool utama sekarang dalam satu aplikasi modern: Data AWB, Label Generator, Resi Matcher A6, dan API Integration Settings.
+          Semua tool utama sekarang dalam satu aplikasi modern: {% if awb_enabled %}Data AWB, {% endif %}Label Generator, Resi Matcher A6, dan API Integration Settings.
         </p>
       </div>
       <span class="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
@@ -44,6 +44,7 @@
 </section>
 
 <section class="grid gap-6 lg:grid-cols-2 xl:grid-cols-4">
+  {% if awb_enabled %}
   <!-- Data AWB -->
   <article class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col transition hover:shadow-md">
     <div class="p-6 flex-1">
@@ -61,6 +62,7 @@
       </a>
     </div>
   </article>
+  {% endif %}
 
   <!-- Label Generator -->
   <article class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col transition hover:shadow-md">

@@ -12,9 +12,13 @@ from flask import Flask, flash, jsonify, redirect, render_template, request, sen
 from modules import label_service
 from modules import produk_db
 from modules import resi_engine as eng
-from modules import scraper
 
 DB_AWB = {}
+
+# Fitur Data AWB (robot Playwright ke Winning House) dimatikan secara default.
+# Nyalakan dengan env AWB_ENABLED=1 + WH_EMAIL + WH_PASSWORD, dan pasang playwright + chromium.
+AWB_ENABLED = os.environ.get("AWB_ENABLED", "0").strip().lower() in ("1", "true", "yes", "on")
+AWB_ENDPOINTS = {"awb_page", "get_awb", "upload_awb", "edit_awb", "delete_awb", "check_duplicate_awb"}
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -44,6 +48,8 @@ SIDEBAR_ITEMS = [
     {"key": "produk", "endpoint": "produk_page", "label": "Master Produk"},
     {"key": "api_settings", "endpoint": "api_settings_page", "label": "Pengaturan API Key"},
 ]
+if not AWB_ENABLED:
+    SIDEBAR_ITEMS = [item for item in SIDEBAR_ITEMS if item["key"] != "awb"]
 
 RESI_KEYS = {
     "job_id": "resi_job_id",
@@ -62,7 +68,16 @@ DEFAULT_API_SETTINGS = {
 
 @app.context_processor
 def inject_sidebar_items():
-    return {"sidebar_items": SIDEBAR_ITEMS}
+    return {"sidebar_items": SIDEBAR_ITEMS, "awb_enabled": AWB_ENABLED}
+
+
+@app.before_request
+def block_disabled_awb():
+    if not AWB_ENABLED and request.endpoint in AWB_ENDPOINTS:
+        if request.path.startswith("/api/"):
+            return jsonify({"status": "error", "message": "Fitur Data AWB sedang dimatikan."}), 404
+        flash("Fitur Data AWB sedang dimatikan.", "error")
+        return redirect(url_for("dashboard"))
 
 
 def _normalize_origins(raw_text: str):
@@ -774,11 +789,19 @@ def get_awb():
 def upload_awb():
     print("[FLASK] Menerima request eksekusi scraping dari UI Dashboard...")
     
-    USERNAME_ASLI = "gamamilk@winninghouse.com"
-    PASSWORD_ASLI = "winning123"
+    # Login Winning House diambil dari environment, jangan ditulis di kode.
+    USERNAME_ASLI = os.environ.get("WH_EMAIL", "").strip()
+    PASSWORD_ASLI = os.environ.get("WH_PASSWORD", "")
+    if not USERNAME_ASLI or not PASSWORD_ASLI:
+        return jsonify({"status": "error", "message": "WH_EMAIL / WH_PASSWORD belum diisi di environment."}), 500
     URL_LOGIN = "https://winninghousefulfillment.com/login"
     URL_TARGET = "https://winninghousefulfillment.com/client/awb-documents"
-    
+
+    try:
+        from modules import scraper  # butuh paket playwright + chromium
+    except ImportError:
+        return jsonify({"status": "error", "message": "Playwright belum terpasang di server."}), 500
+
     # Menjalankan robot Playwright secara headless=True
     hasil_data_asli = scraper.scrape_data(USERNAME_ASLI, PASSWORD_ASLI, URL_LOGIN, URL_TARGET)
     
