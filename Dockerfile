@@ -7,6 +7,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# Node bawaan Playwright butuh libatomic1 (tidak ada di image slim)
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libatomic1 \
+    && rm -rf /var/lib/apt/lists/*
+
 # Dependency Python + Chromium (beserta library sistemnya) untuk modules/scraper.py
 COPY requirements.txt .
 RUN pip install --upgrade pip \
